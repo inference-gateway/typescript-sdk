@@ -14,6 +14,8 @@ import {
   ContextWindowSource,
   CreateChatCompletionRequestReasoning_effort,
   CreateSFXRequestOutput,
+  CreateTranscriptionRequestResponse_format,
+  CreateTranscriptionRequestTimestamp_granularities,
   DecisionQuestionType,
   FinishReason,
   MCPJSONRPCRequestMethod,
@@ -1359,6 +1361,59 @@ describe('InferenceGatewayClient', () => {
       expect(form.get('image')).toBeInstanceOf(Blob);
       expect(form.has('mask')).toBe(false);
       expect((options.headers as Headers).has('Content-Type')).toBe(false);
+    });
+  });
+
+  describe('createTranscription', () => {
+    it('should transcribe audio via multipart form data', async () => {
+      const mockResponse = { text: 'Hello world' };
+
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        headers: new Headers({ 'Content-Type': 'application/json' }),
+        json: () => Promise.resolve(mockResponse),
+      });
+
+      const result = await client.createTranscription({
+        file: new Blob(['wav-bytes'], { type: 'audio/wav' }),
+        model: 'local/whisper-tiny',
+        language: 'en',
+        timestamp_granularities: [
+          CreateTranscriptionRequestTimestamp_granularities.TranscriptionTimestampWord,
+          CreateTranscriptionRequestTimestamp_granularities.TranscriptionTimestampSegment,
+        ],
+      });
+
+      expect(result).toEqual(mockResponse);
+      const [url, options] = mockFetch.mock.calls[0];
+      expect(url).toBe('http://localhost:8080/v1/audio/transcriptions');
+      expect(options.method).toBe('POST');
+      const form = options.body as FormData;
+      expect(form.get('file')).toBeInstanceOf(Blob);
+      expect(form.get('model')).toBe('local/whisper-tiny');
+      expect(form.get('language')).toBe('en');
+      expect(form.getAll('timestamp_granularities')).toEqual([
+        'word',
+        'segment',
+      ]);
+      expect(form.has('prompt')).toBe(false);
+      expect((options.headers as Headers).has('Content-Type')).toBe(false);
+    });
+
+    it('should return plain text for text formats', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        headers: new Headers({ 'Content-Type': 'text/plain; charset=utf-8' }),
+        text: () => Promise.resolve('Hello world'),
+      });
+
+      const result = await client.createTranscription({
+        file: new Blob(['wav-bytes'], { type: 'audio/wav' }),
+        model: 'local/whisper-tiny',
+        response_format: CreateTranscriptionRequestResponse_format.text,
+      });
+
+      expect(result).toBe('Hello world');
     });
   });
 
