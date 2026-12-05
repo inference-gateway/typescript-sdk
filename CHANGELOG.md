@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.32.0](https://github.com/inference-gateway/typescript-sdk/compare/v0.31.1...v0.32.0) (2026-12-05)
+
+### ✨ Features
+
+* sync generated types with schemas v1.15.1 ([#362](https://github.com/inference-gateway/typescript-sdk/issues/362)) ([7a6efa1](https://github.com/inference-gateway/typescript-sdk/commit/7a6efa1f706d9e633a2fe4c0f26857ccfe26789e))
+* sync schemas v1.16.0 and add createtranscription ([#363](https://github.com/inference-gateway/typescript-sdk/issues/363)) ([f409c57](https://github.com/inference-gateway/typescript-sdk/commit/f409c57bf3d5f36dac14b000af37da289b17cfab))
+
+### 👷 CI
+
+* **deps-dev:** bump the npm group with 3 updates ([#359](https://github.com/inference-gateway/typescript-sdk/issues/359)) ([24f0907](https://github.com/inference-gateway/typescript-sdk/commit/24f09074628946257095a59f8e8080668dc7f7e9))
+* **deps-dev:** bump the npm group with 3 updates ([#361](https://github.com/inference-gateway/typescript-sdk/issues/361)) ([e6fa2c0](https://github.com/inference-gateway/typescript-sdk/commit/e6fa2c0907149e11105c792d26b4782cd529837b))
+* **deps:** bump actions/create-github-app-token ([#360](https://github.com/inference-gateway/typescript-sdk/issues/360)) ([efd3b0f](https://github.com/inference-gateway/typescript-sdk/commit/efd3b0fffd2d58e5898d6207b96f420ce936a992))
+
 ## [0.31.1](https://github.com/inference-gateway/typescript-sdk/compare/v0.31.0...v0.31.1) (2026-11-17)
 
 ### 🐛 Bug Fixes
