@@ -13,6 +13,8 @@ import type {
   SchemaCreateMusicRequest,
   SchemaCreateSFXRequest,
   SchemaCreateSpeechRequest,
+  RequestBodyCreateTranscriptionRequest,
+  SchemaCreateTranscriptionResponseVerboseJson,
   SchemaDecision,
   SchemaError,
   SchemaImagesResponse,
@@ -478,6 +480,26 @@ export type CreateImageEditParams = Omit<
   RequestBodyCreateImageEditRequest['content']['multipart/form-data'],
   'image' | 'mask'
 > & { image: Blob; mask?: Blob };
+
+/**
+ * Request for `createTranscription`. Matches the generated multipart schema,
+ * with the audio typed as Blob for upload.
+ */
+export type CreateTranscriptionParams = Omit<
+  RequestBodyCreateTranscriptionRequest['content']['multipart/form-data'],
+  'file'
+> & { file: Blob };
+
+function toFormData(request: Record<string, unknown>): FormData {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(request)) {
+    if (value === undefined) continue;
+    for (const item of Array.isArray(value) ? value : [value]) {
+      form.append(key, item instanceof Blob ? item : String(item));
+    }
+  }
+  return form;
+}
 
 export interface ClientOptions {
   baseURL?: string;
@@ -993,24 +1015,42 @@ export class InferenceGatewayClient {
     request: Record<string, unknown>,
     provider?: Provider
   ): Promise<SchemaImagesResponse> {
-    const form = new FormData();
-    for (const [key, value] of Object.entries(request)) {
-      if (value === undefined) continue;
-      if (value instanceof Blob) {
-        form.append(key, value);
-      } else {
-        form.append(key, String(value));
-      }
-    }
     const query: Record<string, string> = {};
     if (provider) {
       query.provider = provider;
     }
     return this.request<SchemaImagesResponse>(
       path,
-      { method: 'POST', body: form },
+      { method: 'POST', body: toFormData(request) },
       query
     );
+  }
+
+  /**
+   * Transcribes audio via the OpenAI-compatible Audio API, sent as
+   * `multipart/form-data`. Resolves to the transcription object for `json`
+   * and `verbose_json`, and to the plain text for `text`, `srt` and `vtt`.
+   */
+  async createTranscription(
+    request: CreateTranscriptionParams,
+    provider?: Provider
+  ): Promise<SchemaCreateTranscriptionResponseVerboseJson | string> {
+    const query: Record<string, string> = {};
+    if (provider) {
+      query.provider = provider;
+    }
+    const response = await this.fetchWithTimeout(
+      '/audio/transcriptions',
+      { method: 'POST', body: toFormData(request) },
+      query
+    );
+    if (!response.ok) {
+      await this.throwHttpError(response);
+    }
+    if (response.headers.get('Content-Type')?.includes('application/json')) {
+      return response.json();
+    }
+    return response.text();
   }
 
   /**

@@ -431,6 +431,21 @@ when you pass it an https URL or a base64 data URI in its `video` field, and
 `createMusic` composes a music clip - both also return a `Blob`. A runnable
 version lives in [examples/audio](./examples/audio).
 
+`createTranscription` (`POST /audio/transcriptions`) goes the other way: it
+uploads an audio `Blob` as `multipart/form-data` and resolves to the
+transcription object, or to plain text for the `text`, `srt` and `vtt`
+formats. A runnable version lives in
+[examples/transcriptions](./examples/transcriptions).
+
+```typescript
+import { readFile } from 'node:fs/promises';
+
+const transcription = await client.createTranscription({
+  file: new Blob([await readFile('speech.wav')], { type: 'audio/wav' }),
+  model: 'local/whisper-tiny',
+});
+```
+
 ### Examples
 
 For more examples, check the [examples directory](./examples).

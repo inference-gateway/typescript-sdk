@@ -37,6 +37,8 @@ all the tools you might need.
    - [Audio](./audio): Shows text to speech, sound effect generation, video
      scoring and music composition using `createSpeech`, `createSFX` and
      `createMusic`.
+   - [Transcriptions](./transcriptions): Shows speech to text with the local
+     whisper engine using `createTranscription`.
    - [Decisions](./decisions): Shows the OpenAI Decisions API relay using
      `createDecision`.
    - [MCP](./mcp): Illustrates Model Context Protocol integration with file
