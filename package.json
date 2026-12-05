@@ -70,6 +70,7 @@
   },
   "overrides": {
     "deepmerge": "4.1.2",
+    "glob": "^14.0.6",
     "js-yaml": "^4.2.0",
     "minimatch": "^11.0.1"
   },
