@@ -23,6 +23,7 @@ import {
   MessagesMessageRole,
   PathsModelsGetParametersQueryInclude,
   PricingSource,
+  Modality,
   Provider,
   ResponseFormatJsonSchemaType,
 } from '@/types/generated';
@@ -153,6 +154,22 @@ describe('InferenceGatewayClient', () => {
           method: 'GET',
           headers: expect.any(Headers),
         })
+      );
+    });
+
+    it('should fetch models filtered by input and output modalities', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ object: 'list', data: [] }),
+      });
+
+      await client.listModels(Provider.local, undefined, {
+        inputModalities: [Modality.audio, Modality.image],
+        outputModalities: [Modality.video],
+      });
+      expect(mockFetch).toHaveBeenCalledWith(
+        'http://localhost:8080/v1/models?provider=local&input_modalities=audio%2Cimage&output_modalities=video',
+        expect.objectContaining({ method: 'GET' })
       );
     });
 

@@ -1,4 +1,5 @@
 import type {
+  Modality,
   PathsModelsGetParametersQueryInclude,
   Provider,
   SchemaChatCompletionMessageToolCall,
@@ -32,6 +33,14 @@ import {
   ChatCompletionToolType,
   MCPJSONRPCRequestMethod,
 } from './types/generated';
+
+/**
+ * Modality filters for listModels, sent as comma-separated query params.
+ */
+export interface ListModelsOptions {
+  inputModalities?: Modality[];
+  outputModalities?: Modality[];
+}
 
 /** The only MCP protocol version the gateway's `/mcp` endpoint speaks. */
 export const MCP_PROTOCOL_VERSION = '2026-07-28';
@@ -621,11 +630,13 @@ export class InferenceGatewayClient {
   }
 
   /**
-   * Lists the currently available models.
+   * Lists the currently available models. A model matches a modality filter
+   * when its modalities contain every requested value.
    */
   async listModels(
     provider?: Provider,
-    include?: PathsModelsGetParametersQueryInclude[]
+    include?: PathsModelsGetParametersQueryInclude[],
+    options?: ListModelsOptions
   ): Promise<SchemaListModelsResponse> {
     const query: Record<string, string> = {};
     if (provider) {
@@ -633,6 +644,12 @@ export class InferenceGatewayClient {
     }
     if (include?.length) {
       query.include = include.join(',');
+    }
+    if (options?.inputModalities?.length) {
+      query.input_modalities = options.inputModalities.join(',');
+    }
+    if (options?.outputModalities?.length) {
+      query.output_modalities = options.outputModalities.join(',');
     }
     return this.request<SchemaListModelsResponse>(
       '/models',

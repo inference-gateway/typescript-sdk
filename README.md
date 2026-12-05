@@ -42,7 +42,7 @@ const client = new InferenceGatewayClient({
 To list all available models:
 
 ```typescript
-import { InferenceGatewayClient, Provider } from '@inference-gateway/sdk';
+import { InferenceGatewayClient, Modality, Provider } from '@inference-gateway/sdk';
 
 const client = new InferenceGatewayClient({
   baseURL: 'http://localhost:8080/v1',
@@ -56,6 +56,13 @@ try {
   // List models from a specific provider
   const openaiModels = await client.listModels(Provider.openai);
   console.log('OpenAI models:', openaiModels);
+
+  // List the built-in models that transcribe audio to text
+  const transcribers = await client.listModels(Provider.local, undefined, {
+    inputModalities: [Modality.audio],
+    outputModalities: [Modality.text],
+  });
+  console.log('Transcription models:', transcribers);
 } catch (error) {
   console.error('Error:', error);
 }
