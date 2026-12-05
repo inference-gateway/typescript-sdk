@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.33.0](https://github.com/inference-gateway/typescript-sdk/compare/v0.32.0...v0.33.0) (2026-12-05)
+
+### ✨ Features
+
+* sync schemas v1.17.0 and filter models by modality ([#368](https://github.com/inference-gateway/typescript-sdk/issues/368)) ([c24441c](https://github.com/inference-gateway/typescript-sdk/commit/c24441cd96f87ca0804f8aff2cf44b6f34eafdbc))
+
+### 🐛 Bug Fixes
+
+* **deps:** resolve glob and cross-spawn dependabot alerts ([#367](https://github.com/inference-gateway/typescript-sdk/issues/367)) ([7e6e951](https://github.com/inference-gateway/typescript-sdk/commit/7e6e951281360e27dde548cfa763c93f61b2ca4c))
+
+### 👷 CI
+
+* **deps-dev:** bump cross-spawn from 7.0.6 to 7.1.2 ([#365](https://github.com/inference-gateway/typescript-sdk/issues/365)) ([7a3b014](https://github.com/inference-gateway/typescript-sdk/commit/7a3b0146f65a8e5f586b1ac5019b35bf5c180aeb))
+* **deps-dev:** bump minimatch from 11.0.9 to 11.0.10 ([#366](https://github.com/inference-gateway/typescript-sdk/issues/366)) ([771afed](https://github.com/inference-gateway/typescript-sdk/commit/771afedf862254be74796e44464888ea95b2dbff))
+* **deps:** bump cross-spawn in /examples/mcp/mcp-servers/memory ([#364](https://github.com/inference-gateway/typescript-sdk/issues/364)) ([f93b348](https://github.com/inference-gateway/typescript-sdk/commit/f93b3488ce0ceff55c97424dd6c790e2d4235254))
+
 ## [0.32.0](https://github.com/inference-gateway/typescript-sdk/compare/v0.31.1...v0.32.0) (2026-12-05)
 
 ### ✨ Features
