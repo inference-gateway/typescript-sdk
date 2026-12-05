@@ -408,6 +408,36 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/audio/transcriptions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Transcribe audio into text
+     * @description Transcribes audio into the input language using the OpenAI-compatible
+     *     Audio API. Mirrors the OpenAI `POST /v1/audio/transcriptions` request
+     *     body, sent as `multipart/form-data` with the audio as a binary upload.
+     *     `json` and `verbose_json` answer with a transcription object, and
+     *     `text`, `srt` and `vtt` answer with plain text.
+     *
+     *     The gateway's built-in local engine (`local/whisper-tiny`) transcribes
+     *     with whisper.cpp and needs no provider. No provider implements
+     *     transcription yet - requests for a provider model return
+     *     `400 Bad Request` with an explanatory error message.
+     *     Streaming and `diarized_json` are not supported.
+     */
+    post: operations['createTranscription'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/audio/sfx': {
     parameters: {
       query?: never;
@@ -1504,6 +1534,128 @@ export interface components {
        *     once per sample, and speaks in that voice instead of `voice`.
        */
       reference_audio?: string;
+    };
+    /**
+     * @description Request body for transcribing audio via the OpenAI-compatible Audio
+     *     API.
+     */
+    CreateTranscriptionRequest: {
+      /**
+       * Format: binary
+       * @description The audio file object (not file name) to transcribe, in one of
+       *     these formats: flac, mp3, mp4, mpeg, mpga, m4a, ogg, wav, or webm.
+       *     The local engine (`local/whisper-tiny`) reads wav, mp3, flac and
+       *     ogg.
+       */
+      file: string;
+      /**
+       * @description Model ID to use for transcription (e.g. `local/whisper-tiny`).
+       *     Provider models are rejected with `400 Bad Request` until a
+       *     provider implements transcription.
+       */
+      model: string;
+      /**
+       * @description The language of the input audio in ISO-639-1 format (e.g. `en`).
+       *     Supplying it improves accuracy and latency. Detected when unset.
+       */
+      language?: string;
+      /** @description An optional text to guide the model's style or continue a previous audio segment. It should match the audio language. */
+      prompt?: string;
+      /**
+       * @description The format of the transcription.
+       * @default json
+       * @enum {string}
+       */
+      response_format?: CreateTranscriptionRequestResponse_format;
+      /**
+       * @description The sampling temperature, between 0 and 1.
+       * @default 0
+       */
+      temperature?: number;
+      /**
+       * @description The timestamp granularities to populate. `response_format` must be
+       *     `verbose_json` to use them. Segments are populated when unset, and
+       *     word timestamps add latency. Also accepted as
+       *     `timestamp_granularities[]`, the name OpenAI's SDKs send.
+       */
+      timestamp_granularities?: CreateTranscriptionRequestTimestamp_granularities[];
+    };
+    /** @description A transcription of the input audio. */
+    CreateTranscriptionResponseJson: {
+      /** @description The transcribed text. */
+      text: string;
+    };
+    /**
+     * @description A transcription of the input audio with its language, its duration and
+     *     the timestamps asked for in `timestamp_granularities`.
+     */
+    CreateTranscriptionResponseVerboseJson: {
+      /** @description The language of the input audio. */
+      language: string;
+      /** @description The duration of the input audio in seconds. */
+      duration: number;
+      /** @description The transcribed text. */
+      text: string;
+      /** @description Extracted words and their timestamps. */
+      words?: components['schemas']['TranscriptionWord'][];
+      /** @description Segments of the transcribed text and their timestamps. */
+      segments?: components['schemas']['TranscriptionSegment'][];
+    };
+    /** @description One transcribed word and when it is spoken. */
+    TranscriptionWord: {
+      /** @description The text content of the word. */
+      word: string;
+      /**
+       * Format: float
+       * @description Start time of the word in seconds.
+       */
+      start: number;
+      /**
+       * Format: float
+       * @description End time of the word in seconds.
+       */
+      end: number;
+    };
+    /** @description One transcribed segment and when it is spoken. */
+    TranscriptionSegment: {
+      /** @description Unique identifier of the segment. */
+      id: number;
+      /** @description Seek offset of the segment. */
+      seek: number;
+      /**
+       * Format: float
+       * @description Start time of the segment in seconds.
+       */
+      start: number;
+      /**
+       * Format: float
+       * @description End time of the segment in seconds.
+       */
+      end: number;
+      /** @description Text content of the segment. */
+      text: string;
+      /** @description Array of token IDs for the text content. */
+      tokens: number[];
+      /**
+       * Format: float
+       * @description Temperature parameter used for generating the segment.
+       */
+      temperature: number;
+      /**
+       * Format: float
+       * @description Average logprob of the segment. If the value is lower than -1, consider the logprobs failed.
+       */
+      avg_logprob: number;
+      /**
+       * Format: float
+       * @description Compression ratio of the segment. If the value is greater than 2.4, consider the compression failed.
+       */
+      compression_ratio: number;
+      /**
+       * Format: float
+       * @description Probability of no speech in the segment. If the value is higher than 1.0 and the `avg_logprob` is below -1, consider this segment silent.
+       */
+      no_speech_prob: number;
     };
     /**
      * @description Request body for generating a non-speech audio clip - a sound effect
@@ -2665,6 +2817,24 @@ export interface components {
       };
     };
     /**
+     * @description The selected provider does not implement transcription, or the
+     *     request asks for something the model cannot do (a `response_format`
+     *     or `timestamp_granularities` it lacks, or streaming).
+     */
+    TranscriptionNotSupported: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "error": "Transcription is not supported by this provider yet."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /**
      * @description The selected provider does not implement the requested form of
      *     sound-effect generation - text-to-sfx or video-to-sfx - or cannot
      *     honor a field in the request (e.g. `prompt_influence`). The
@@ -2845,6 +3015,16 @@ export interface components {
       };
     };
     /**
+     * @description Request payload for the Audio API's transcription. Mirrors the OpenAI
+     *     `POST /v1/audio/transcriptions` request body, sent as
+     *     `multipart/form-data` with the audio as a binary upload.
+     */
+    CreateTranscriptionRequest: {
+      content: {
+        'multipart/form-data': components['schemas']['CreateTranscriptionRequest'];
+      };
+    };
+    /**
      * @description Request payload for generating a sound effect, from a text prompt or
      *     from a video set as an https URL or a base64 data URI.
      */
@@ -2949,6 +3129,16 @@ export type SchemaCreateImageRequest =
   components['schemas']['CreateImageRequest'];
 export type SchemaCreateSpeechRequest =
   components['schemas']['CreateSpeechRequest'];
+export type SchemaCreateTranscriptionRequest =
+  components['schemas']['CreateTranscriptionRequest'];
+export type SchemaCreateTranscriptionResponseJson =
+  components['schemas']['CreateTranscriptionResponseJson'];
+export type SchemaCreateTranscriptionResponseVerboseJson =
+  components['schemas']['CreateTranscriptionResponseVerboseJson'];
+export type SchemaTranscriptionWord =
+  components['schemas']['TranscriptionWord'];
+export type SchemaTranscriptionSegment =
+  components['schemas']['TranscriptionSegment'];
 export type SchemaCreateSFXRequest = components['schemas']['CreateSFXRequest'];
 export type SchemaCreateMusicRequest =
   components['schemas']['CreateMusicRequest'];
@@ -3051,6 +3241,8 @@ export type ResponseImagesNotSupported =
   components['responses']['ImagesNotSupported'];
 export type ResponseSpeechNotSupported =
   components['responses']['SpeechNotSupported'];
+export type ResponseTranscriptionNotSupported =
+  components['responses']['TranscriptionNotSupported'];
 export type ResponseSFXNotSupported =
   components['responses']['SFXNotSupported'];
 export type ResponseMusicNotSupported =
@@ -3073,6 +3265,8 @@ export type RequestBodyCreateImageEditRequest =
   components['requestBodies']['CreateImageEditRequest'];
 export type RequestBodyCreateSpeechRequest =
   components['requestBodies']['CreateSpeechRequest'];
+export type RequestBodyCreateTranscriptionRequest =
+  components['requestBodies']['CreateTranscriptionRequest'];
 export type RequestBodyCreateSFXRequest =
   components['requestBodies']['CreateSFXRequest'];
 export type RequestBodyCreateMusicRequest =
@@ -3569,6 +3763,62 @@ export interface operations {
       500: components['responses']['InternalError'];
     };
   };
+  createTranscription: {
+    parameters: {
+      query?: {
+        /** @description Specific provider to use (default determined by model) */
+        provider?: components['schemas']['Provider'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: components['requestBodies']['CreateTranscriptionRequest'];
+    responses: {
+      /**
+       * @description The transcription. `json` and `verbose_json` answer with a
+       *     transcription object, and `text`, `srt` and `vtt` with plain text.
+       */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json':
+            | components['schemas']['CreateTranscriptionResponseJson']
+            | components['schemas']['CreateTranscriptionResponseVerboseJson'];
+          'text/plain': string;
+        };
+      };
+      400: components['responses']['TranscriptionNotSupported'];
+      401: components['responses']['Unauthorized'];
+      /** @description The request body exceeds the gateway's request body limit. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      500: components['responses']['InternalError'];
+      /**
+       * @description The local engine's binary or model is not ready yet - it is still
+       *     downloading, or the last download failed. The error says which, and
+       *     the `Retry-After` header says when to try again.
+       */
+      503: {
+        headers: {
+          /** @description Seconds to wait before retrying. */
+          'Retry-After'?: number;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
   createSFX: {
     parameters: {
       query?: {
@@ -3893,6 +4143,17 @@ export enum CreateSpeechRequestResponse_format {
   flac = 'flac',
   wav = 'wav',
   pcm = 'pcm',
+}
+export enum CreateTranscriptionRequestResponse_format {
+  json = 'json',
+  text = 'text',
+  srt = 'srt',
+  verbose_json = 'verbose_json',
+  vtt = 'vtt',
+}
+export enum CreateTranscriptionRequestTimestamp_granularities {
+  TranscriptionTimestampWord = 'word',
+  TranscriptionTimestampSegment = 'segment',
 }
 export enum CreateSFXRequestOutput {
   CreateSFXRequestOutputMix = 'mix',
