@@ -85,6 +85,16 @@ export interface MessagesStreamCallbacks {
 }
 
 /**
+ * Scrapes an `"error"` or `"message"` string out of a payload that is not valid JSON.
+ */
+function extractErrorMessage(data: string): string | undefined {
+  return (
+    data.match(/"error":\s*"([^"]+)"/)?.[1] ??
+    data.match(/"message":\s*"([^"]+)"/)?.[1]
+  );
+}
+
+/**
  * Reads an SSE stream line by line and invokes onData for each `data:` payload.
  */
 async function readSSEStream(
@@ -182,60 +192,60 @@ class StreamProcessor {
       return;
     }
 
-    try {
-      const chunk: StreamChunkWithError = JSON.parse(data);
+    const chunk = this.parseChunk(data);
+    if (!chunk) return;
 
-      // Handle mid-stream errors from the Inference Gateway
-      // When providers fail during streaming, the gateway embeds error info in the stream
-      if ('error' in chunk && chunk.error) {
-        const apiError: SchemaError = {
-          error:
-            typeof chunk.error === 'string'
-              ? chunk.error
-              : JSON.stringify(chunk.error),
-        };
-        this.callbacks.onError?.(apiError);
-        return;
-      }
-
-      const validChunk = chunk as SchemaCreateChatCompletionStreamResponse;
-      this.callbacks.onChunk?.(validChunk);
-
-      if (validChunk.usage && this.callbacks.onUsageMetrics) {
-        this.callbacks.onUsageMetrics(validChunk.usage);
-      }
-
-      const choice = validChunk.choices?.[0];
-      if (!choice) return;
-
-      this.handleReasoningContent(choice);
-
-      const content = choice.delta?.content;
-      if (content) {
-        this.callbacks.onContent?.(content);
-      }
-
-      this.handleToolCalls(choice);
-
-      this.handleFinishReason(choice);
-    } catch (parseError) {
-      let errorMessage = `Failed to parse SSE data: ${(parseError as Error).message}`;
-
-      const errorMatch = data.match(/"error":\s*"([^"]+)"/);
-      if (errorMatch) {
-        errorMessage = errorMatch[1];
-      } else {
-        const nestedErrorMatch = data.match(/"message":\s*"([^"]+)"/);
-        if (nestedErrorMatch) {
-          errorMessage = nestedErrorMatch[1];
-        }
-      }
-
-      const apiError: SchemaError = {
-        error: errorMessage,
-      };
-      this.callbacks.onError?.(apiError);
+    if ('error' in chunk && chunk.error) {
+      this.reportEmbeddedError(chunk.error);
+      return;
     }
+
+    const validChunk = chunk as SchemaCreateChatCompletionStreamResponse;
+    this.callbacks.onChunk?.(validChunk);
+
+    if (validChunk.usage && this.callbacks.onUsageMetrics) {
+      this.callbacks.onUsageMetrics(validChunk.usage);
+    }
+
+    const choice = validChunk.choices?.[0];
+    if (!choice) return;
+
+    this.handleReasoningContent(choice);
+
+    const content = choice.delta?.content;
+    if (content) {
+      this.callbacks.onContent?.(content);
+    }
+
+    this.handleToolCalls(choice);
+
+    this.handleFinishReason(choice);
+  }
+
+  /**
+   * Parses an SSE payload, reporting invalid JSON to onError and returning null.
+   * Only parsing sits in the try so consumer callback errors are not mislabeled.
+   */
+  private parseChunk(data: string): StreamChunkWithError | null {
+    try {
+      return JSON.parse(data);
+    } catch (parseError) {
+      this.callbacks.onError?.({
+        error:
+          extractErrorMessage(data) ??
+          `Failed to parse SSE data: ${(parseError as Error).message}`,
+      });
+      return null;
+    }
+  }
+
+  /**
+   * Reports an error the gateway embedded in the stream when a provider fails mid-stream.
+   */
+  private reportEmbeddedError(error: unknown): void {
+    this.callbacks.onError?.({
+      error: typeof error === 'string' ? error : JSON.stringify(error),
+    });
   }
 
   private handleReasoningContent(choice: {

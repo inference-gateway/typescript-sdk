@@ -1113,6 +1113,65 @@ describe('InferenceGatewayClient', () => {
         })
       );
     });
+
+    it('should report unparseable SSE data to onError', async () => {
+      const mockStream = new TransformStream();
+      const writer = mockStream.writable.getWriter();
+      const encoder = new TextEncoder();
+      mockFetch.mockResolvedValueOnce({ ok: true, body: mockStream.readable });
+
+      const callbacks = { onError: jest.fn(), onFinish: jest.fn() };
+      const streamPromise = client.streamChatCompletion(
+        {
+          model: 'gpt-4o',
+          messages: [{ role: MessageRole.User, content: 'Hello' }],
+        },
+        callbacks
+      );
+
+      await writer.write(encoder.encode('data: {not json\n\ndata: [DONE]\n\n'));
+      await writer.close();
+      await streamPromise;
+
+      expect(callbacks.onError).toHaveBeenCalledTimes(1);
+      expect(callbacks.onError.mock.calls[0][0].error).toMatch(
+        /^Failed to parse SSE data: /
+      );
+      expect(callbacks.onFinish).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not report a throwing onContent callback as a parse failure', async () => {
+      const mockStream = new TransformStream();
+      const writer = mockStream.writable.getWriter();
+      const encoder = new TextEncoder();
+      mockFetch.mockResolvedValueOnce({ ok: true, body: mockStream.readable });
+
+      const callbacks = {
+        onContent: jest.fn(() => {
+          throw new Error('boom');
+        }),
+        onError: jest.fn(),
+      };
+      const streamPromise = client.streamChatCompletion(
+        {
+          model: 'gpt-4o',
+          messages: [{ role: MessageRole.User, content: 'Hello' }],
+        },
+        callbacks
+      );
+
+      void writer.write(
+        encoder.encode(
+          'data: {"id":"chatcmpl-123","object":"chat.completion.chunk","created":1677652288,"model":"gpt-4o","choices":[{"index":0,"delta":{"content":"Hello"},"finish_reason":null}]}\n\n'
+        )
+      );
+
+      await expect(streamPromise).rejects.toThrow('boom');
+      expect(callbacks.onError).toHaveBeenCalledWith({ error: 'boom' });
+      expect(callbacks.onError).not.toHaveBeenCalledWith({
+        error: 'Failed to parse SSE data: boom',
+      });
+    });
   });
 
   describe('proxy', () => {
