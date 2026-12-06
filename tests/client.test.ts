@@ -866,6 +866,60 @@ describe('InferenceGatewayClient', () => {
       expect(callbacks.onError).toHaveBeenCalledTimes(1);
     });
 
+    it('should report a mid-stream read failure to onError once', async () => {
+      const mockStream = new TransformStream();
+      const writer = mockStream.writable.getWriter();
+      mockFetch.mockResolvedValueOnce({ ok: true, body: mockStream.readable });
+      const callbacks = { onError: jest.fn() };
+
+      const streamPromise = client.streamChatCompletion(
+        { model: 'gpt-4o', messages: [] },
+        callbacks
+      );
+      await writer.abort(new Error('Connection reset'));
+
+      await expect(streamPromise).rejects.toThrow('Connection reset');
+      expect(callbacks.onError).toHaveBeenCalledTimes(1);
+      expect(callbacks.onError).toHaveBeenCalledWith({
+        error: 'Connection reset',
+      });
+    });
+
+    it('should report an unreadable response body to onError once', async () => {
+      mockFetch.mockResolvedValueOnce({ ok: true, body: null });
+      const callbacks = { onOpen: jest.fn(), onError: jest.fn() };
+
+      await expect(
+        client.streamChatCompletion(
+          { model: 'gpt-4o', messages: [] },
+          callbacks
+        )
+      ).rejects.toThrow('Response body is not readable');
+      expect(callbacks.onError).toHaveBeenCalledTimes(1);
+      expect(callbacks.onOpen).not.toHaveBeenCalled();
+    });
+
+    it('should resolve without onError when the caller aborts mid-stream', async () => {
+      const mockStream = new TransformStream();
+      const writer = mockStream.writable.getWriter();
+      const encoder = new TextEncoder();
+      mockFetch.mockResolvedValueOnce({ ok: true, body: mockStream.readable });
+      const controller = new AbortController();
+      const callbacks = { onError: jest.fn() };
+
+      const streamPromise = client.streamChatCompletion(
+        { model: 'gpt-4o', messages: [] },
+        callbacks,
+        undefined,
+        controller.signal
+      );
+      controller.abort();
+      void writer.write(encoder.encode('data: [DONE]\n\n'));
+
+      await expect(streamPromise).resolves.toBeUndefined();
+      expect(callbacks.onError).not.toHaveBeenCalled();
+    });
+
     it('should handle streaming chat completions with usage metrics', async () => {
       const mockRequest = {
         model: 'gpt-4o',
@@ -1705,6 +1759,44 @@ describe('InferenceGatewayClient', () => {
       await streamPromise;
 
       expect(callbacks.onError).toHaveBeenCalledWith({ error: 'Overloaded' });
+    });
+
+    const messagesRequest = {
+      model: 'claude-sonnet-5',
+      max_tokens: 100,
+      messages: [
+        {
+          role: MessagesMessageRole.MessagesMessageRoleUser,
+          content: 'Hi',
+        },
+      ],
+    };
+
+    it('should report a mid-stream read failure to onError once', async () => {
+      const mockStream = new TransformStream();
+      const writer = mockStream.writable.getWriter();
+      mockFetch.mockResolvedValueOnce({ ok: true, body: mockStream.readable });
+      const callbacks = { onError: jest.fn() };
+
+      const streamPromise = client.streamMessage(messagesRequest, callbacks);
+      await writer.abort(new Error('Connection reset'));
+
+      await expect(streamPromise).rejects.toThrow('Connection reset');
+      expect(callbacks.onError).toHaveBeenCalledTimes(1);
+      expect(callbacks.onError).toHaveBeenCalledWith({
+        error: 'Connection reset',
+      });
+    });
+
+    it('should report an unreadable response body to onError once', async () => {
+      mockFetch.mockResolvedValueOnce({ ok: true, body: null });
+      const callbacks = { onOpen: jest.fn(), onError: jest.fn() };
+
+      await expect(
+        client.streamMessage(messagesRequest, callbacks)
+      ).rejects.toThrow('Response body is not readable');
+      expect(callbacks.onError).toHaveBeenCalledTimes(1);
+      expect(callbacks.onOpen).not.toHaveBeenCalled();
     });
   });
 
