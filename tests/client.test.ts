@@ -761,6 +761,9 @@ describe('InferenceGatewayClient', () => {
           arguments: '{"location":"San Francisco, CA"}',
         },
       });
+      expect(callbacks.onTool.mock.calls[0][0]).not.toHaveProperty(
+        'extra_content'
+      );
       expect(callbacks.onFinish).toHaveBeenCalledTimes(1);
       expect(mockFetch).toHaveBeenCalledWith(
         'http://localhost:8080/v1/chat/completions',
