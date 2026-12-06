@@ -3,6 +3,7 @@ import type {
   PathsModelsGetParametersQueryInclude,
   Provider,
   SchemaChatCompletionMessageToolCall,
+  SchemaChatCompletionStreamChoice,
   SchemaCompletionUsage,
   SchemaCreateChatCompletionRequest,
   SchemaCreateChatCompletionResponse,
@@ -27,7 +28,6 @@ import type {
   SchemaMcpjsonrpcRequest,
   SchemaMcpjsonrpcResponse,
   SchemaOAuthProtectedResourceMetadata,
-  SchemaToolCallExtraContent,
 } from './types/generated';
 import {
   ChatCompletionToolType,
@@ -124,6 +124,10 @@ async function readSSEStream(
   }
 }
 
+type StreamChunkWithError = SchemaCreateChatCompletionStreamResponse & {
+  error?: string | object;
+};
+
 /**
  * Handles streaming response processing with enhanced support for MCP and tool calls
  */
@@ -132,15 +136,7 @@ class StreamProcessor {
   private clientProvidedTools: Set<string>;
   private incompleteToolCalls = new Map<
     number,
-    {
-      id: string;
-      type: ChatCompletionToolType;
-      function: {
-        name: string;
-        arguments: string;
-      };
-      extra_content?: SchemaToolCallExtraContent;
-    }
+    SchemaChatCompletionMessageToolCall
   >();
 
   constructor(
@@ -238,9 +234,9 @@ class StreamProcessor {
     }
   }
 
-  private handleReasoningContent(choice: {
-    delta?: { reasoning_content?: string; reasoning?: string };
-  }): void {
+  private handleReasoningContent(
+    choice: SchemaChatCompletionStreamChoice
+  ): void {
     const reasoningContent = choice.delta?.reasoning_content;
     if (reasoningContent !== undefined) {
       this.callbacks.onReasoning?.(reasoningContent);
@@ -252,16 +248,7 @@ class StreamProcessor {
     }
   }
 
-  private handleToolCalls(choice: {
-    delta?: {
-      tool_calls?: Array<{
-        index: number;
-        id?: string;
-        function?: { name?: string; arguments?: string };
-        extra_content?: SchemaToolCallExtraContent;
-      }>;
-    };
-  }): void {
+  private handleToolCalls(choice: SchemaChatCompletionStreamChoice): void {
     const toolCalls = choice.delta?.tool_calls;
     if (!toolCalls || toolCalls.length === 0) return;
 
@@ -276,7 +263,9 @@ class StreamProcessor {
             name: toolCallChunk.function?.name || '',
             arguments: toolCallChunk.function?.arguments || '',
           },
-          extra_content: toolCallChunk.extra_content,
+          ...(toolCallChunk.extra_content && {
+            extra_content: toolCallChunk.extra_content,
+          }),
         });
       } else {
         const existingToolCall = this.incompleteToolCalls.get(index)!;
@@ -301,7 +290,7 @@ class StreamProcessor {
     }
   }
 
-  private handleFinishReason(choice: { finish_reason?: string | null }): void {
+  private handleFinishReason(choice: SchemaChatCompletionStreamChoice): void {
     const finishReason = choice.finish_reason;
     if (finishReason === 'tool_calls' && this.incompleteToolCalls.size > 0) {
       this.finalizeIncompleteToolCalls();
@@ -315,24 +304,12 @@ class StreamProcessor {
         return;
       }
 
-      const completedToolCall: SchemaChatCompletionMessageToolCall = {
-        id: toolCall.id,
-        type: toolCall.type,
-        function: {
-          name: toolCall.function.name,
-          arguments: toolCall.function.arguments,
-        },
-        ...(toolCall.extra_content && {
-          extra_content: toolCall.extra_content,
-        }),
-      };
-
-      if (this.isMCPTool(toolCall.function.name)) {
+      if (!this.clientProvidedTools.has(toolCall.function.name)) {
         try {
           if (toolCall.function.arguments) {
             JSON.parse(toolCall.function.arguments);
           }
-          this.callbacks.onMCPTool?.(completedToolCall);
+          this.callbacks.onMCPTool?.(toolCall);
         } catch (argError) {
           const isIncompleteJSON =
             toolCall.function.arguments &&
@@ -351,18 +328,10 @@ class StreamProcessor {
           }
         }
       } else {
-        this.callbacks.onTool?.(completedToolCall);
+        this.callbacks.onTool?.(toolCall);
       }
     });
     this.incompleteToolCalls.clear();
-  }
-
-  private isMCPTool(toolName: string): boolean {
-    if (!toolName || typeof toolName !== 'string') {
-      return false;
-    }
-
-    return !this.clientProvidedTools.has(toolName);
   }
 }
 
@@ -1165,8 +1134,3 @@ export class InferenceGatewayClient {
     }
   }
 }
-
-// Add type definition for stream chunks that may contain errors
-type StreamChunkWithError = SchemaCreateChatCompletionStreamResponse & {
-  error?: string | object;
-};
