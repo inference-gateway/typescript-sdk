@@ -602,17 +602,16 @@ export class InferenceGatewayClient {
     const url = `${baseURL}${path}${queryString ? `?${queryString}` : ''}`;
 
     const controller = new AbortController();
+    const signal = options.signal
+      ? AbortSignal.any([options.signal, controller.signal])
+      : controller.signal;
     const timeoutId = globalThis.setTimeout(
       () => controller.abort(),
       this.timeout
     );
 
     try {
-      return await this.fetchFn(url, {
-        ...options,
-        headers,
-        signal: controller.signal,
-      });
+      return await this.fetchFn(url, { ...options, headers, signal });
     } finally {
       globalThis.clearTimeout(timeoutId);
     }
@@ -620,10 +619,12 @@ export class InferenceGatewayClient {
 
   /**
    * Turns an error response into a thrown Error carrying the API's message.
+   * Falls back to the HTTP status when the body is not JSON.
    */
   private async throwHttpError(response: Response): Promise<never> {
-    const error: { error?: string | { message?: string } } =
-      await response.json();
+    const error: { error?: string | { message?: string } } = await response
+      .json()
+      .catch(() => ({}));
     const message =
       typeof error.error === 'string' ? error.error : error.error?.message;
     throw new Error(message || `HTTP error! status: ${response.status}`);
@@ -1079,67 +1080,15 @@ export class InferenceGatewayClient {
     provider?: Provider,
     abortSignal?: AbortSignal
   ): Promise<Response> {
-    const query: Record<string, string> = {};
-    if (provider) {
-      query.provider = provider;
-    }
-
-    const queryParams = new URLSearchParams({
-      ...this.defaultQuery,
-      ...query,
-    });
-
-    const queryString = queryParams.toString();
-    const url = `${this.baseURL}${path}${queryString ? `?${queryString}` : ''}`;
-
-    const headers = new Headers({
-      'Content-Type': 'application/json',
-      ...this.defaultHeaders,
-    });
-
-    if (this.apiKey) {
-      headers.set('Authorization', `Bearer ${this.apiKey}`);
-    }
-
-    const controller = new AbortController();
-
-    const combinedSignal = abortSignal
-      ? AbortSignal.any([abortSignal, controller.signal])
-      : controller.signal;
-
-    const timeoutId = globalThis.setTimeout(
-      () => controller.abort(),
-      this.timeout
+    const response = await this.fetchWithTimeout(
+      path,
+      { method: 'POST', body: JSON.stringify(body), signal: abortSignal },
+      provider ? { provider } : {}
     );
-
-    try {
-      const response = await this.fetchFn(url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(body),
-        signal: combinedSignal,
-      });
-
-      if (!response.ok) {
-        let errorMessage = `HTTP error! status: ${response.status}`;
-        try {
-          const error: { error?: string | { message?: string } } =
-            await response.json();
-          const message =
-            typeof error.error === 'string'
-              ? error.error
-              : error.error?.message;
-          errorMessage = message || errorMessage;
-        } catch {
-          // Failed to parse error response as JSON, use status message
-        }
-        throw new Error(errorMessage);
-      }
-
-      return response;
-    } finally {
-      globalThis.clearTimeout(timeoutId);
+    if (!response.ok) {
+      await this.throwHttpError(response);
     }
+    return response;
   }
 
   /**
