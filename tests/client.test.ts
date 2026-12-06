@@ -185,6 +185,18 @@ describe('InferenceGatewayClient', () => {
         errorMessage
       );
     });
+
+    it('should fall back to the HTTP status when the error body is not JSON', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status: 502,
+        json: () => Promise.reject(new SyntaxError('Unexpected token <')),
+      });
+
+      await expect(client.listModels()).rejects.toThrow(
+        'HTTP error! status: 502'
+      );
+    });
   });
 
   describe('mcpJsonRpc', () => {
@@ -1259,6 +1271,22 @@ describe('InferenceGatewayClient', () => {
           }),
         })
       );
+    });
+
+    it('should forward an aborted caller signal to fetch', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({}),
+      });
+      const controller = new AbortController();
+      controller.abort();
+
+      await client.proxy(Provider.openai, 'embeddings', {
+        signal: controller.signal,
+      });
+
+      const { signal } = mockFetch.mock.calls[0][1] as RequestInit;
+      expect(signal?.aborted).toBe(true);
     });
   });
 
