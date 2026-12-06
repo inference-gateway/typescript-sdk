@@ -510,6 +510,10 @@ function toFormData(request: Record<string, unknown>): FormData {
   return form;
 }
 
+function providerQuery(provider?: Provider): Record<string, string> {
+  return provider ? { provider } : {};
+}
+
 export interface ClientOptions {
   baseURL?: string;
   apiKey?: string;
@@ -551,24 +555,43 @@ export class InferenceGatewayClient {
   }
 
   /**
-   * Makes a request to the API.
+   * Fetches `baseURL + path` and throws on a non-ok response.
    */
-  private async request<T>(
+  private async send(
     path: string,
     options: RequestInit = {},
     query: Record<string, string> = {},
-    binary = false
-  ): Promise<T> {
-    const response = await this.fetchWithTimeout(path, options, query);
+    baseURL: string = this.baseURL
+  ): Promise<Response> {
+    const response = await this.fetchWithTimeout(path, options, query, baseURL);
 
     if (!response.ok) {
       await this.throwHttpError(response);
     }
 
-    if (binary) {
-      return (await response.blob()) as T;
-    }
-    return response.json();
+    return response;
+  }
+
+  /**
+   * Makes a request to the API and parses the JSON response.
+   */
+  private async request<T>(
+    path: string,
+    options: RequestInit = {},
+    query: Record<string, string> = {}
+  ): Promise<T> {
+    return (await this.send(path, options, query)).json();
+  }
+
+  /**
+   * Makes a request to the API and returns the binary response body.
+   */
+  private async requestBlob(
+    path: string,
+    options: RequestInit = {},
+    query: Record<string, string> = {}
+  ): Promise<Blob> {
+    return (await this.send(path, options, query)).blob();
   }
 
   /**
@@ -638,10 +661,7 @@ export class InferenceGatewayClient {
     include?: PathsModelsGetParametersQueryInclude[],
     options?: ListModelsOptions
   ): Promise<SchemaListModelsResponse> {
-    const query: Record<string, string> = {};
-    if (provider) {
-      query.provider = provider;
-    }
+    const query = providerQuery(provider);
     if (include?.length) {
       query.include = include.join(',');
     }
@@ -724,17 +744,12 @@ export class InferenceGatewayClient {
    * and the MCP endpoint is exposed.
    */
   async getMCPProtectedResourceMetadata(): Promise<SchemaOAuthProtectedResourceMetadata> {
-    const response = await this.fetchWithTimeout(
+    const response = await this.send(
       '/.well-known/oauth-protected-resource/mcp',
       { method: 'GET' },
       {},
       this.rootURL
     );
-
-    if (!response.ok) {
-      await this.throwHttpError(response);
-    }
-
     return response.json();
   }
 
@@ -752,17 +767,13 @@ export class InferenceGatewayClient {
     request: Omit<SchemaCreateChatCompletionRequest, 'stream'>,
     provider?: Provider
   ): Promise<SchemaCreateChatCompletionResponse> {
-    const query: Record<string, string> = {};
-    if (provider) {
-      query.provider = provider;
-    }
     return this.request<SchemaCreateChatCompletionResponse>(
       '/chat/completions',
       {
         method: 'POST',
         body: JSON.stringify({ ...request, stream: false }),
       },
-      query
+      providerQuery(provider)
     );
   }
 
@@ -841,17 +852,13 @@ export class InferenceGatewayClient {
     request: Omit<SchemaCreateMessagesRequest, 'stream'>,
     provider?: Provider
   ): Promise<SchemaMessagesResponse> {
-    const query: Record<string, string> = {};
-    if (provider) {
-      query.provider = provider;
-    }
     return this.request<SchemaMessagesResponse>(
       '/messages',
       {
         method: 'POST',
         body: JSON.stringify({ ...request, stream: false }),
       },
-      query
+      providerQuery(provider)
     );
   }
 
@@ -909,17 +916,13 @@ export class InferenceGatewayClient {
     request: SchemaCreateImageRequest,
     provider?: Provider
   ): Promise<SchemaImagesResponse> {
-    const query: Record<string, string> = {};
-    if (provider) {
-      query.provider = provider;
-    }
     return this.request<SchemaImagesResponse>(
       '/images/generations',
       {
         method: 'POST',
         body: JSON.stringify(request),
       },
-      query
+      providerQuery(provider)
     );
   }
 
@@ -931,17 +934,13 @@ export class InferenceGatewayClient {
     request: SchemaCreateDecisionRequest,
     provider?: Provider
   ): Promise<SchemaDecision> {
-    const query: Record<string, string> = {};
-    if (provider) {
-      query.provider = provider;
-    }
     return this.request<SchemaDecision>(
       '/decisions',
       {
         method: 'POST',
         body: JSON.stringify(request),
       },
-      query
+      providerQuery(provider)
     );
   }
 
@@ -953,18 +952,13 @@ export class InferenceGatewayClient {
     request: SchemaCreateSpeechRequest,
     provider?: Provider
   ): Promise<Blob> {
-    const query: Record<string, string> = {};
-    if (provider) {
-      query.provider = provider;
-    }
-    return this.request<Blob>(
+    return this.requestBlob(
       '/audio/speech',
       {
         method: 'POST',
         body: JSON.stringify(request),
       },
-      query,
-      true
+      providerQuery(provider)
     );
   }
 
@@ -978,18 +972,13 @@ export class InferenceGatewayClient {
     request: SchemaCreateSFXRequest,
     provider?: Provider
   ): Promise<Blob> {
-    const query: Record<string, string> = {};
-    if (provider) {
-      query.provider = provider;
-    }
-    return this.request<Blob>(
+    return this.requestBlob(
       '/audio/sfx',
       {
         method: 'POST',
         body: JSON.stringify(request),
       },
-      query,
-      true
+      providerQuery(provider)
     );
   }
 
@@ -1001,18 +990,13 @@ export class InferenceGatewayClient {
     request: SchemaCreateMusicRequest,
     provider?: Provider
   ): Promise<Blob> {
-    const query: Record<string, string> = {};
-    if (provider) {
-      query.provider = provider;
-    }
-    return this.request<Blob>(
+    return this.requestBlob(
       '/audio/music',
       {
         method: 'POST',
         body: JSON.stringify(request),
       },
-      query,
-      true
+      providerQuery(provider)
     );
   }
 
@@ -1032,14 +1016,10 @@ export class InferenceGatewayClient {
     request: Record<string, unknown>,
     provider?: Provider
   ): Promise<SchemaImagesResponse> {
-    const query: Record<string, string> = {};
-    if (provider) {
-      query.provider = provider;
-    }
     return this.request<SchemaImagesResponse>(
       path,
       { method: 'POST', body: toFormData(request) },
-      query
+      providerQuery(provider)
     );
   }
 
@@ -1052,18 +1032,11 @@ export class InferenceGatewayClient {
     request: CreateTranscriptionParams,
     provider?: Provider
   ): Promise<SchemaCreateTranscriptionResponseVerboseJson | string> {
-    const query: Record<string, string> = {};
-    if (provider) {
-      query.provider = provider;
-    }
-    const response = await this.fetchWithTimeout(
+    const response = await this.send(
       '/audio/transcriptions',
       { method: 'POST', body: toFormData(request) },
-      query
+      providerQuery(provider)
     );
-    if (!response.ok) {
-      await this.throwHttpError(response);
-    }
     if (response.headers.get('Content-Type')?.includes('application/json')) {
       return response.json();
     }
