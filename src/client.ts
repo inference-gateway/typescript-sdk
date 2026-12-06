@@ -139,6 +139,26 @@ type StreamChunkWithError = SchemaCreateChatCompletionStreamResponse & {
 };
 
 /**
+ * Reads the SSE stream like readSSEStream but resolves quietly when the
+ * caller cancels, so a cancelled stream is not reported as a failure.
+ */
+async function readSSEStreamUntilCancelled(
+  body: ReadableStream<Uint8Array>,
+  onData: (data: string) => void | Promise<void>,
+  abortSignal?: AbortSignal
+): Promise<void> {
+  try {
+    await readSSEStream(body, onData, abortSignal);
+  } catch (error) {
+    if (abortSignal?.aborted || (error as Error).name === 'AbortError') {
+      console.log('Stream processing was cancelled');
+      return;
+    }
+    throw error;
+  }
+}
+
+/**
  * Handles streaming response processing with enhanced support for MCP and tool calls
  */
 class StreamProcessor {
@@ -157,31 +177,7 @@ class StreamProcessor {
     this.clientProvidedTools = clientProvidedTools;
   }
 
-  async processStream(
-    body: ReadableStream<Uint8Array>,
-    abortSignal?: AbortSignal
-  ): Promise<void> {
-    try {
-      await readSSEStream(
-        body,
-        (data) => this.processSSEData(data),
-        abortSignal
-      );
-    } catch (error) {
-      if (abortSignal?.aborted || (error as Error).name === 'AbortError') {
-        console.log('Stream processing was cancelled');
-        return;
-      }
-
-      const apiError: SchemaError = {
-        error: (error as Error).message || 'Unknown error',
-      };
-      this.callbacks.onError?.(apiError);
-      throw error;
-    }
-  }
-
-  private async processSSEData(data: string): Promise<void> {
+  async processSSEData(data: string): Promise<void> {
     if (data === '[DONE]') {
       this.finalizeIncompleteToolCalls();
       this.callbacks.onFinish?.(null);
@@ -361,31 +357,7 @@ class MessagesStreamProcessor {
     this.callbacks = callbacks;
   }
 
-  async processStream(
-    body: ReadableStream<Uint8Array>,
-    abortSignal?: AbortSignal
-  ): Promise<void> {
-    try {
-      await readSSEStream(
-        body,
-        (data) => this.processSSEData(data),
-        abortSignal
-      );
-    } catch (error) {
-      if (abortSignal?.aborted || (error as Error).name === 'AbortError') {
-        console.log('Stream processing was cancelled');
-        return;
-      }
-
-      const apiError: SchemaError = {
-        error: (error as Error).message || 'Unknown error',
-      };
-      this.callbacks.onError?.(apiError);
-      throw error;
-    }
-  }
-
-  private processSSEData(data: string): void {
+  processSSEData(data: string): void {
     if (data === '[DONE]') {
       this.callbacks.onFinish?.(this.message);
       return;
@@ -774,52 +746,28 @@ export class InferenceGatewayClient {
     provider?: Provider,
     abortSignal?: AbortSignal
   ): Promise<void> {
-    try {
-      const response = await this.initiateStreamingRequest(
-        '/chat/completions',
-        {
-          ...request,
-          stream: true,
-          stream_options: {
-            include_usage: true,
-          },
-        },
-        provider,
-        abortSignal
-      );
-
-      if (!response.body) {
-        const error: SchemaError = {
-          error: 'Response body is not readable',
-        };
-        callbacks.onError?.(error);
-        throw new Error('Response body is not readable');
+    const clientProvidedTools = new Set<string>();
+    for (const tool of request.tools ?? []) {
+      if (tool.type === 'function' && tool.function?.name) {
+        clientProvidedTools.add(tool.function.name);
       }
-
-      callbacks.onOpen?.();
-
-      // Extract tool names from client-provided tools
-      const clientProvidedTools = new Set<string>();
-      if (request.tools) {
-        for (const tool of request.tools) {
-          if (tool.type === 'function' && tool.function?.name) {
-            clientProvidedTools.add(tool.function.name);
-          }
-        }
-      }
-
-      const streamProcessor = new StreamProcessor(
-        callbacks,
-        clientProvidedTools
-      );
-      await streamProcessor.processStream(response.body, abortSignal);
-    } catch (error) {
-      const apiError: SchemaError = {
-        error: (error as Error).message || 'Unknown error occurred',
-      };
-      callbacks.onError?.(apiError);
-      throw error;
     }
+    const streamProcessor = new StreamProcessor(callbacks, clientProvidedTools);
+
+    await this.consumeStream(
+      '/chat/completions',
+      {
+        ...request,
+        stream: true,
+        stream_options: {
+          include_usage: true,
+        },
+      },
+      callbacks,
+      (data) => streamProcessor.processSSEData(data),
+      provider,
+      abortSignal
+    );
   }
 
   /**
@@ -857,31 +805,48 @@ export class InferenceGatewayClient {
     provider?: Provider,
     abortSignal?: AbortSignal
   ): Promise<void> {
+    const streamProcessor = new MessagesStreamProcessor(callbacks);
+
+    await this.consumeStream(
+      '/messages',
+      { ...request, stream: true },
+      callbacks,
+      (data) => streamProcessor.processSSEData(data),
+      provider,
+      abortSignal
+    );
+  }
+
+  /**
+   * Opens an SSE request and feeds each `data:` payload to onData.
+   * Any failure is reported to onError exactly once and then rethrown.
+   */
+  private async consumeStream(
+    path: string,
+    body: Record<string, unknown>,
+    callbacks: Pick<ChatCompletionStreamCallbacks, 'onOpen' | 'onError'>,
+    onData: (data: string) => void | Promise<void>,
+    provider?: Provider,
+    abortSignal?: AbortSignal
+  ): Promise<void> {
     try {
       const response = await this.initiateStreamingRequest(
-        '/messages',
-        { ...request, stream: true },
+        path,
+        body,
         provider,
         abortSignal
       );
 
       if (!response.body) {
-        const error: SchemaError = {
-          error: 'Response body is not readable',
-        };
-        callbacks.onError?.(error);
         throw new Error('Response body is not readable');
       }
 
       callbacks.onOpen?.();
-
-      const streamProcessor = new MessagesStreamProcessor(callbacks);
-      await streamProcessor.processStream(response.body, abortSignal);
+      await readSSEStreamUntilCancelled(response.body, onData, abortSignal);
     } catch (error) {
-      const apiError: SchemaError = {
+      callbacks.onError?.({
         error: (error as Error).message || 'Unknown error occurred',
-      };
-      callbacks.onError?.(apiError);
+      });
       throw error;
     }
   }
