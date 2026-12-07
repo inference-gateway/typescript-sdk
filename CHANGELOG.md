@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.33.1](https://github.com/inference-gateway/typescript-sdk/compare/v0.33.0...v0.33.1) (2026-12-07)
+
+### ♻️ Improvements
+
+* narrow chat stream parse try to JSON.parse only ([#376](https://github.com/inference-gateway/typescript-sdk/issues/376)) ([6f3629c](https://github.com/inference-gateway/typescript-sdk/commit/6f3629ca79d13b8360b956ed097d83ac59adbb4d)), closes [#375](https://github.com/inference-gateway/typescript-sdk/issues/375)
+* reuse fetchWithTimeout in streaming requests ([#380](https://github.com/inference-gateway/typescript-sdk/issues/380)) ([8ae03d9](https://github.com/inference-gateway/typescript-sdk/commit/8ae03d94257c30ecc7d83b6b2139ec78595eacac))
+* share SSE stream path and report onError once ([#379](https://github.com/inference-gateway/typescript-sdk/issues/379)) ([2728955](https://github.com/inference-gateway/typescript-sdk/commit/272895573ecc2c460f981dcd33dca4c9a98edb3f))
+* split request binary flag and share provider query ([#378](https://github.com/inference-gateway/typescript-sdk/issues/378)) ([ab53ebe](https://github.com/inference-gateway/typescript-sdk/commit/ab53ebe372a61854cacaf694554df50fa190b464)), closes [#373](https://github.com/inference-gateway/typescript-sdk/issues/373)
+* use generated stream types in StreamProcessor ([#377](https://github.com/inference-gateway/typescript-sdk/issues/377)) ([21d156d](https://github.com/inference-gateway/typescript-sdk/commit/21d156d87e667d2cb7ddceee6bd9d7bad33bed8d))
+
+### 🔧 Miscellaneous
+
+* **deps:** bump flox dependencies to latest ([#369](https://github.com/inference-gateway/typescript-sdk/issues/369)) ([e7e592b](https://github.com/inference-gateway/typescript-sdk/commit/e7e592b5cfaa8f45763def4d16e6f97e10029d2e))
+* sync generated types with schemas v1.17.1 ([#370](https://github.com/inference-gateway/typescript-sdk/issues/370)) ([2263bea](https://github.com/inference-gateway/typescript-sdk/commit/2263beaa61a41a7663f3356e6fac4f9cc31d5f77))
+
 ## [0.33.0](https://github.com/inference-gateway/typescript-sdk/compare/v0.32.0...v0.33.0) (2026-12-05)
 
 ### ✨ Features
