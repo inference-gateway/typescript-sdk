@@ -122,7 +122,7 @@ export interface paths {
      *     plain `/mcp`.
      *
      *     Gated by `MCP_EXPOSE=true` (and `MCP_ENABLED=true`); otherwise the
-     *     gateway answers `403`. Gateway auth is global, so when `AUTH_ENABLE=true`
+     *     gateway answers `403`. Gateway auth is global, so when `AUTH_ENABLED=true`
      *     this endpoint requires a bearer token like every other route except
      *     `/health`.
      *
@@ -2747,7 +2747,7 @@ export interface components {
       content: {
         /**
          * @example {
-         *       "error": "The Responses API is not supported by this provider yet."
+         *       "error": "The Responses API is not supported by this provider yet. Use /v1/chat/completions instead."
          *     }
          */
         'application/json': components['schemas']['Error'];
@@ -2841,7 +2841,7 @@ export interface components {
       content: {
         /**
          * @example {
-         *       "error": "Transcription is not supported by this provider yet."
+         *       "error": "Transcription is not supported by this provider yet. Use \"local/whisper-tiny\"."
          *     }
          */
         'application/json': components['schemas']['Error'];
@@ -3342,7 +3342,7 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "error": "Unsupported include value: 'unsupported'. Supported values: pricing, context_window, modalities"
+           *       "error": "unknown include value \"unsupported\", supported: [context_window deprecated modalities pricing]"
            *     }
            */
           'application/json': components['schemas']['Error'];
@@ -4059,6 +4059,7 @@ export enum Provider {
   webwright = 'webwright',
   mirelo = 'mirelo',
   local = 'local',
+  greenpt = 'greenpt',
 }
 export enum ProviderAuthType {
   bearer = 'bearer',
