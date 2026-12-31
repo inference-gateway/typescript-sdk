@@ -4060,6 +4060,8 @@ export enum Provider {
   mirelo = 'mirelo',
   local = 'local',
   greenpt = 'greenpt',
+  martllm = 'martllm',
+  nexroute = 'nexroute',
 }
 export enum ProviderAuthType {
   bearer = 'bearer',
