@@ -1253,7 +1253,7 @@ export interface components {
        */
       reasoning_format?: string;
       /**
-       * @description Constrains effort on reasoning for reasoning models. Currently supported values are `minimal`, `low`, `medium`, and `high`. Reducing reasoning effort can result in faster responses and fewer tokens used on reasoning in a response.
+       * @description Constrains effort on reasoning for reasoning models. `none` switches reasoning off on models that allow it, and the other values run from `minimal` to `max`. Each model supports a subset of them, and the model's provider rejects a value it does not have. Reducing reasoning effort can result in faster responses and fewer tokens used on reasoning in a response.
        * @enum {string}
        */
       reasoning_effort?: CreateChatCompletionRequestReasoning_effort;
@@ -2025,7 +2025,7 @@ export interface components {
     /** @description Configuration options for reasoning models. */
     ResponseReasoning: {
       /**
-       * @description Constrains the effort on reasoning for reasoning models. Reducing effort can result in faster responses and fewer reasoning tokens.
+       * @description Constrains the effort on reasoning for reasoning models. `none` switches reasoning off on models that allow it. Each model supports a subset of the values, and the model's provider rejects a value it does not have. Reducing effort can result in faster responses and fewer reasoning tokens.
        * @default medium
        * @enum {string|null}
        */
@@ -4135,10 +4135,13 @@ export enum ChatCompletionToolType {
   function = 'function',
 }
 export enum CreateChatCompletionRequestReasoning_effort {
+  None = 'none',
   Minimal = 'minimal',
   Low = 'low',
   Medium = 'medium',
   High = 'high',
+  Xhigh = 'xhigh',
+  Max = 'max',
 }
 export enum ResponseFormatJsonObjectType {
   json_object = 'json_object',
@@ -4231,10 +4234,13 @@ export enum ResponseToolChoiceOneOf1Type {
   ResponseToolChoiceTypeFunction = 'function',
 }
 export enum ResponseReasoningEffort {
+  ResponseReasoningEffortNone = 'none',
   ResponseReasoningEffortMinimal = 'minimal',
   ResponseReasoningEffortLow = 'low',
   ResponseReasoningEffortMedium = 'medium',
   ResponseReasoningEffortHigh = 'high',
+  ResponseReasoningEffortXhigh = 'xhigh',
+  ResponseReasoningEffortMax = 'max',
 }
 export enum ResponseReasoningSummary {
   auto = 'auto',
