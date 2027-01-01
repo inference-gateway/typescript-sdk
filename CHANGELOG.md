@@ -2,6 +2,42 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.34.0](https://github.com/inference-gateway/typescript-sdk/compare/v0.33.1...v0.34.0) (2027-01-01)
+
+### ✨ Features
+
+* sync generated types with schemas v1.19.0 ([#396](https://github.com/inference-gateway/typescript-sdk/issues/396)) ([8a89243](https://github.com/inference-gateway/typescript-sdk/commit/8a89243c4cfa3608e3e7fac028d6f38367717824))
+* sync generated types with schemas v1.21.0 ([#402](https://github.com/inference-gateway/typescript-sdk/issues/402)) ([2e36e81](https://github.com/inference-gateway/typescript-sdk/commit/2e36e811ad3f2fde979ba460061d22050dfdce33))
+
+### 🐛 Bug Fixes
+
+* **examples:** override parse5 and css-what in web-search example ([#386](https://github.com/inference-gateway/typescript-sdk/issues/386)) ([8273667](https://github.com/inference-gateway/typescript-sdk/commit/8273667bafb3fa619c0795de70369664e6010cdc))
+
+### 👷 CI
+
+* **deps-dev:** bump minimatch from 11.0.10 to 11.0.31 ([#403](https://github.com/inference-gateway/typescript-sdk/issues/403)) ([9ad1430](https://github.com/inference-gateway/typescript-sdk/commit/9ad14307901d0db8c2e775cf9b74b29a9a73f827))
+* **deps-dev:** bump the npm group with 2 updates ([#382](https://github.com/inference-gateway/typescript-sdk/issues/382)) ([cc179ae](https://github.com/inference-gateway/typescript-sdk/commit/cc179ae24a625d9a67c8695a28c70277bbaf163b))
+* **deps-dev:** bump the npm group with 2 updates ([#398](https://github.com/inference-gateway/typescript-sdk/issues/398)) ([d0b1c8e](https://github.com/inference-gateway/typescript-sdk/commit/d0b1c8eac39fd79b7d781059f08cfcc31f7fd5e2))
+* **deps-dev:** bump the npm group with 3 updates ([#384](https://github.com/inference-gateway/typescript-sdk/issues/384)) ([ae6d6c7](https://github.com/inference-gateway/typescript-sdk/commit/ae6d6c738856d8a101d60746af51a70f9769c941))
+* **deps-dev:** bump the npm group with 4 updates ([#385](https://github.com/inference-gateway/typescript-sdk/issues/385)) ([2cd0263](https://github.com/inference-gateway/typescript-sdk/commit/2cd026351e7b795f58cde4a97ec04bfddccbe148))
+* **deps:** bump actions/create-github-app-token ([#397](https://github.com/inference-gateway/typescript-sdk/issues/397)) ([af19c0c](https://github.com/inference-gateway/typescript-sdk/commit/af19c0c29eac0b2f173ce4f86af72ba9469c0dbc))
+* **deps:** bump actions/setup-node ([#381](https://github.com/inference-gateway/typescript-sdk/issues/381)) ([298b5dd](https://github.com/inference-gateway/typescript-sdk/commit/298b5dddf4796a11b95465ccee865801d9320ec4))
+* **deps:** bump axios from 1.20.0 to 1.21.0 in /examples/mcp/agents/vite ([#390](https://github.com/inference-gateway/typescript-sdk/issues/390)) ([dcf3f93](https://github.com/inference-gateway/typescript-sdk/commit/dcf3f93e9130c8c09d95bc5c26fec634bc02a76f))
+* **deps:** bump axios from 1.21.0 to 1.22.0 in /examples/mcp/agents/vite ([#394](https://github.com/inference-gateway/typescript-sdk/issues/394)) ([d61f1d5](https://github.com/inference-gateway/typescript-sdk/commit/d61f1d5fae7f4a6a5a1d72e502dce163ee569d81))
+* **deps:** bump axios in /examples/mcp/agents/kubernetes ([#392](https://github.com/inference-gateway/typescript-sdk/issues/392)) ([98b90df](https://github.com/inference-gateway/typescript-sdk/commit/98b90dfb29ec5e664bba50505f670ba7a1e155b7))
+* **deps:** bump axios in /examples/mcp/agents/marketing ([#391](https://github.com/inference-gateway/typescript-sdk/issues/391)) ([7c7ab0a](https://github.com/inference-gateway/typescript-sdk/commit/7c7ab0a3a551c10fd1117647695c5f0bfcb2c1e7))
+* **deps:** bump axios in /examples/mcp/agents/marketing ([#401](https://github.com/inference-gateway/typescript-sdk/issues/401)) ([2ac8d69](https://github.com/inference-gateway/typescript-sdk/commit/2ac8d69333de58e031cd9ed96825bc629230d614))
+* **deps:** bump axios in /examples/mcp/agents/nextjs ([#405](https://github.com/inference-gateway/typescript-sdk/issues/405)) ([e5bbfa5](https://github.com/inference-gateway/typescript-sdk/commit/e5bbfa5d32111024c4bae8818669c4e8280fae19))
+* **deps:** bump axios in /examples/mcp/mcp-servers/brave-search ([#404](https://github.com/inference-gateway/typescript-sdk/issues/404)) ([b88ab74](https://github.com/inference-gateway/typescript-sdk/commit/b88ab74ee66175a01f349c8cde65a496c2bc1689))
+* **deps:** bump axios in /examples/mcp/mcp-servers/web-search ([#393](https://github.com/inference-gateway/typescript-sdk/issues/393)) ([607de86](https://github.com/inference-gateway/typescript-sdk/commit/607de869dd180b193944e8212086736b5b02b1bf))
+* **deps:** bump hono in /examples/mcp/mcp-servers/brave-search ([#395](https://github.com/inference-gateway/typescript-sdk/issues/395)) ([6acaa97](https://github.com/inference-gateway/typescript-sdk/commit/6acaa9790c642aca314a5e98172b1b9ce0d43d94))
+* **deps:** bump hono in /examples/mcp/mcp-servers/context7 ([#389](https://github.com/inference-gateway/typescript-sdk/issues/389)) ([48fe5a2](https://github.com/inference-gateway/typescript-sdk/commit/48fe5a22c33ac8f33610e6b795cbfff1de489f12))
+* **deps:** bump hono in /examples/mcp/mcp-servers/filesystem ([#399](https://github.com/inference-gateway/typescript-sdk/issues/399)) ([8d25699](https://github.com/inference-gateway/typescript-sdk/commit/8d256992adf7d83a13dd12a8e117be2e0283ee77))
+* **deps:** bump hono in /examples/mcp/mcp-servers/npm ([#388](https://github.com/inference-gateway/typescript-sdk/issues/388)) ([1b08f22](https://github.com/inference-gateway/typescript-sdk/commit/1b08f221cb8a9ac529214e9ad7f534ca6fa0629e))
+* **deps:** bump hono in /examples/mcp/mcp-servers/web-search ([#400](https://github.com/inference-gateway/typescript-sdk/issues/400)) ([97cba7f](https://github.com/inference-gateway/typescript-sdk/commit/97cba7f7a5b1f0dbe02789030907a71d9efedb26))
+* **release:** bump semantic-release to 26.0.1 on node 26 ([#383](https://github.com/inference-gateway/typescript-sdk/issues/383)) ([36e4cb1](https://github.com/inference-gateway/typescript-sdk/commit/36e4cb1d98b8d5c3cf2b4e23c1f75d4def55ac69))
+* set up orchestrators from repos.yaml ([#387](https://github.com/inference-gateway/typescript-sdk/issues/387)) ([8151bab](https://github.com/inference-gateway/typescript-sdk/commit/8151bab95b7230b1577baa85e37a75bea6ae1f45))
+
 ## [0.33.1](https://github.com/inference-gateway/typescript-sdk/compare/v0.33.0...v0.33.1) (2026-12-07)
 
 ### ♻️ Improvements
