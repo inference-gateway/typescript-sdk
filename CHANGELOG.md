@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.35.0](https://github.com/inference-gateway/typescript-sdk/compare/v0.34.0...v0.35.0) (2027-01-01)
+
+### ✨ Features
+
+* sync generated types with schemas v1.22.0 ([#407](https://github.com/inference-gateway/typescript-sdk/issues/407)) ([e1899f8](https://github.com/inference-gateway/typescript-sdk/commit/e1899f8cf99c6efbc8549fd899efd21aef17323f))
+
+### 👷 CI
+
+* **deps:** bump js-yaml from 4.3.2 to 4.3.3 ([#406](https://github.com/inference-gateway/typescript-sdk/issues/406)) ([2ce93ba](https://github.com/inference-gateway/typescript-sdk/commit/2ce93ba95daf79b42eb2bc63759b88eedd9f2e74))
+
 ## [0.34.0](https://github.com/inference-gateway/typescript-sdk/compare/v0.33.1...v0.34.0) (2027-01-01)
 
 ### ✨ Features
